@@ -1,0 +1,294 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // Bootstrapped verified admin + /admins/{uid} allowlist
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'sgwhsgshsb@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Helpers ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+             (!('bgmiIgn' in data) || (data.bgmiIgn is string && data.bgmiIgn.size() <= 40)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500));
+    }
+
+    function isValidGameIdProduct(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.priceInr is int && data.priceInr > 0 && data.priceInr <= 10000000 &&
+             data.description is string && data.description.size() >= 1 && data.description.size() <= 1500 &&
+             (!('tierInfo' in data) || (data.tierInfo is string && data.tierInfo.size() <= 120)) &&
+             data.status in ['available', 'sold'] &&
+             data.featured is bool &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 500000)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500)) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidOrderRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.productId is string && isValidId(data.productId) &&
+             data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 100 &&
+             data.productPriceInr is int && data.productPriceInr > 0 && data.productPriceInr <= 10000000 &&
+             (!('productImageBase64' in data) || (data.productImageBase64 is string && data.productImageBase64.size() <= 500000)) &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 &&
+             (!('customerEmail' in data) || (data.customerEmail is string && data.customerEmail.size() <= 120)) &&
+             data.screenshotBase64 is string && data.screenshotBase64.size() >= 1 && data.screenshotBase64.size() <= 500000 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.status in ['pending', 'accepted', 'rejected'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300));
+    }
+
+    function isValidPromoBanner(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             (!('subtitle' in data) || (data.subtitle is string && data.subtitle.size() <= 200)) &&
+             (!('ctaText' in data) || (data.ctaText is string && data.ctaText.size() <= 40)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 500000)) &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 1000;
+    }
+
+    function isValidAdvertisement(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 300)) &&
+             (!('badgeText' in data) || (data.badgeText is string && data.badgeText.size() <= 40)) &&
+             (!('targetUrl' in data) || (data.targetUrl is string && data.targetUrl.size() <= 300)) &&
+             (!('imageBase64' in data) || (data.imageBase64 is string && data.imageBase64.size() <= 500000)) &&
+             data.active is bool;
+    }
+
+    function isValidSupportConfig(data) {
+      return data.supportPhone is string && data.supportPhone.size() >= 5 && data.supportPhone.size() <= 20 &&
+             data.telegramId is string && data.telegramId.size() >= 2 && data.telegramId.size() <= 60 &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 20)) &&
+             (!('supportHours' in data) || (data.supportHours is string && data.supportHours.size() <= 100)) &&
+             (!('announcement' in data) || (data.announcement is string && data.announcement.size() <= 200));
+    }
+
+    function isValidSupportMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+             data.customerPhone is string && data.customerPhone.size() >= 7 && data.customerPhone.size() <= 20 &&
+             data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+             data.status in ['open', 'resolved'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 500));
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Admins allowlist (read own status only; immutable from client)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Customer Profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phone', 'bgmiIgn', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'phone', 'bgmiIgn', 'photoUrl', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 3. Game IDs Inventory (Authenticated read; Admin-only write)
+    match /game_ids/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(productId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['name', 'priceInr', 'description', 'status', 'featured', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'priceInr', 'description', 'tierInfo', 'status', 'featured', 'imageBase64', 'imageUrl', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidGameIdProduct(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(productId) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidGameIdProduct(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'priceInr', 'description', 'tierInfo', 'status', 'featured', 'imageBase64', 'imageUrl', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // 4. Customer Order Requests (PII isolated to owner or admin; Admin accepts/rejects)
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(orderId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'pending' &&
+                       incoming().keys().hasAll(['userId', 'productId', 'productName', 'productPriceInr', 'customerName', 'customerPhone', 'screenshotBase64', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'productId', 'productName', 'productPriceInr', 'productImageBase64', 'customerName', 'customerPhone', 'customerEmail', 'screenshotBase64', 'notes', 'status', 'adminNote', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidOrderRequest(incoming()) &&
+                       exists(/databases/$(database)/documents/game_ids/$(incoming().productId));
+
+      allow update: if isAdmin() &&
+                       isValidId(orderId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().productId == existing().productId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidOrderRequest(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // 5. Homepage Promotional Banners (Authenticated read; Admin-only write)
+    match /banners/{bannerId} {
+      allow get: if isSignedIn() && isValidId(bannerId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(bannerId) &&
+                       incoming().keys().hasAll(['title', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'subtitle', 'ctaText', 'imageBase64', 'active', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPromoBanner(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(bannerId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidPromoBanner(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'ctaText', 'imageBase64', 'active', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    // 6. BGMI Advertisements (Authenticated read; Admin-only write)
+    match /advertisements/{adId} {
+      allow get: if isSignedIn() && isValidId(adId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(adId) &&
+                       incoming().keys().hasAll(['title', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'description', 'badgeText', 'targetUrl', 'imageBase64', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAdvertisement(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(adId) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidAdvertisement(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'badgeText', 'targetUrl', 'imageBase64', 'active', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(adId);
+    }
+
+    // 7. Store Support Config (Authenticated read; Admin-only write)
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isSignedIn();
+
+      allow create: if isAdmin() &&
+                       isValidId(configId) &&
+                       incoming().keys().hasAll(['supportPhone', 'telegramId', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['supportPhone', 'telegramId', 'whatsappNumber', 'supportHours', 'announcement', 'updatedAt']) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSupportConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(configId) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSupportConfig(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['supportPhone', 'telegramId', 'whatsappNumber', 'supportHours', 'announcement', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    // 8. Customer Support Messages (PII isolated to owner or admin)
+    match /support_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+                       isValidId(messageId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'open' &&
+                       incoming().keys().hasAll(['userId', 'customerName', 'customerPhone', 'subject', 'message', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'customerName', 'customerPhone', 'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSupportMessage(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(messageId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidSupportMessage(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(messageId);
+    }
+  }
+}

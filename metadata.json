@@ -1,0 +1,6 @@
+{
+  "name": "All Game ID Stor",
+  "description": "Premium BGMI gaming ID marketplace with live catalog, order tracking, support, and admin dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

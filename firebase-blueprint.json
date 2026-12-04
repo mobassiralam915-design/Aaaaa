@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer profile and registration information scoped per user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the customer." },
+        "displayName": { "type": "string", "description": "Customer full name or gamer tag." },
+        "email": { "type": "string", "description": "Verified Google account email." },
+        "phone": { "type": "string", "description": "Customer contact phone number." },
+        "bgmiIgn": { "type": "string", "description": "Optional BGMI In-Game Name." },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "GameIdProduct": {
+      "title": "GameIdProduct",
+      "description": "BGMI Game ID listing managed exclusively by the store admin.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Game ID listing title." },
+        "priceInr": { "type": "integer", "description": "Price in Indian Rupees (INR)." },
+        "description": { "type": "string", "description": "Detailed account inventory and skin description." },
+        "tierInfo": { "type": "string", "description": "Tier, level, and highlight summary." },
+        "status": { "type": "string", "enum": ["available", "sold"], "description": "Availability status." },
+        "featured": { "type": "boolean", "description": "Whether featured on homepage." },
+        "imageBase64": { "type": "string", "description": "Compressed Base64 JPEG image uploaded by admin." },
+        "imageUrl": { "type": "string", "description": "Optional external image URL." },
+        "createdBy": { "type": "string", "description": "Admin UID who created the listing." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["name", "priceInr", "description", "status", "featured", "createdBy", "createdAt", "updatedAt"]
+    },
+    "OrderRequest": {
+      "title": "OrderRequest",
+      "description": "Customer purchase request for a Game ID with uploaded screenshot.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Customer Firebase Auth UID." },
+        "productId": { "type": "string", "description": "Referenced GameIdProduct document ID." },
+        "productName": { "type": "string", "description": "Snapshot of Game ID title." },
+        "productPriceInr": { "type": "integer", "description": "Snapshot of price in INR." },
+        "productImageBase64": { "type": "string", "description": "Thumbnail snapshot of product image." },
+        "customerName": { "type": "string", "description": "Customer entered name." },
+        "customerPhone": { "type": "string", "description": "Customer entered contact number." },
+        "customerEmail": { "type": "string", "description": "Customer email." },
+        "screenshotBase64": { "type": "string", "description": "Uploaded Base64 screenshot of selected ID or payment." },
+        "notes": { "type": "string", "description": "Optional customer order note." },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"], "description": "Order approval status." },
+        "adminNote": { "type": "string", "description": "Optional admin response note." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "productId", "productName", "productPriceInr", "customerName", "customerPhone", "screenshotBase64", "status", "createdAt", "updatedAt"]
+    },
+    "PromoBanner": {
+      "title": "PromoBanner",
+      "description": "BGMI homepage promotional banner managed by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Banner headline." },
+        "subtitle": { "type": "string", "description": "Banner subtext." },
+        "ctaText": { "type": "string", "description": "Call to action label." },
+        "imageBase64": { "type": "string", "description": "Compressed banner image uploaded by admin." },
+        "active": { "type": "boolean", "description": "Whether banner is visible on homepage." },
+        "sortOrder": { "type": "integer", "description": "Display order priority." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "active", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Advertisement": {
+      "title": "Advertisement",
+      "description": "Responsive BGMI advertisement slot managed by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Advertisement title." },
+        "description": { "type": "string", "description": "Advertisement copy." },
+        "badgeText": { "type": "string", "description": "Badge tag such as SPONSORED or PROMO." },
+        "targetUrl": { "type": "string", "description": "Optional destination URL." },
+        "imageBase64": { "type": "string", "description": "Compressed ad creative uploaded by admin." },
+        "active": { "type": "boolean", "description": "Whether ad is active." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["title", "active", "createdAt", "updatedAt"]
+    },
+    "SupportConfig": {
+      "title": "SupportConfig",
+      "description": "Admin-managed support contact configuration.",
+      "type": "object",
+      "properties": {
+        "supportPhone": { "type": "string", "description": "Admin support contact number." },
+        "telegramId": { "type": "string", "description": "Admin Telegram handle/ID." },
+        "whatsappNumber": { "type": "string", "description": "Optional WhatsApp contact number." },
+        "supportHours": { "type": "string", "description": "Support availability hours." },
+        "announcement": { "type": "string", "description": "Storewide support notice." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["supportPhone", "telegramId", "updatedAt"]
+    },
+    "SupportMessage": {
+      "title": "SupportMessage",
+      "description": "Customer inquiry sent from the Support page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Sender Firebase Auth UID." },
+        "customerName": { "type": "string", "description": "Sender name." },
+        "customerPhone": { "type": "string", "description": "Sender contact number." },
+        "subject": { "type": "string", "description": "Ticket subject." },
+        "message": { "type": "string", "description": "Ticket body." },
+        "status": { "type": "string", "enum": ["open", "resolved"], "description": "Ticket status." },
+        "adminReply": { "type": "string", "description": "Admin reply text." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": ["userId", "customerName", "customerPhone", "subject", "message", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile records isolated by userId."
+    },
+    "/game_ids/{productId}": {
+      "schema": { "$ref": "#/entities/GameIdProduct" },
+      "description": "Game ID marketplace inventory, publicly readable by authenticated users and writable only by admin."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRequest" },
+      "description": "Customer order requests with uploaded screenshots."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/PromoBanner" },
+      "description": "Homepage BGMI promotional banners."
+    },
+    "/advertisements/{adId}": {
+      "schema": { "$ref": "#/entities/Advertisement" },
+      "description": "BGMI advertisement slots."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/SupportConfig" },
+      "description": "Storewide support configuration document."
+    },
+    "/support_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/SupportMessage" },
+      "description": "Customer support inquiries."
+    }
+  }
+}

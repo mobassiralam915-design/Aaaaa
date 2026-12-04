@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">All Game ID Stor</string>
+    <string name="brand_title">ALL GAME ID STOR</string>
+    <string name="brand_tagline">Verified BGMI ID Marketplace</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_all_ids">All IDs</string>
+    <string name="nav_my_orders">My Orders</string>
+    <string name="nav_support">Support</string>
+    <string name="nav_profile">Account</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_order_now">Order Now</string>
+    <string name="action_details">Details</string>
+    <string name="action_send_order">Send Order to Admin</string>
+    <string name="status_available">AVAILABLE</string>
+    <string name="status_sold">SOLD</string>
+    <string name="admin_portal_title">Admin Portal</string>
+</resources>
